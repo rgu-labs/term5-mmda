@@ -81,7 +81,7 @@ std::vector<Task> MakeTasks() {
 
     tasks.push_back({
         .title = "3. int_0^2pi dx / (sin^4 x + cos^4 x)",
-        .note = "no singularities, exact = 2 sqrt(2) pi, n0 = 16 to avoid false stop on nodes k pi/2",
+        .note = "no singularities, exact = 2 sqrt(2) pi",
         .f = [](f64 x) {
             const f64 s = std::sin(x);
             const f64 c = std::cos(x);
