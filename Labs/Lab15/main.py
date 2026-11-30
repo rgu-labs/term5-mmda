@@ -5,14 +5,13 @@ SEED = 42
 N_SAMPLES = 5000
 
 
-def newton(grad, hess, theta0, tol=1e-12, max_iter=100):
+def newton(grad, hess, theta0, tol=1e-12):
     theta = np.array(theta0, dtype=float)
-    for _ in range(max_iter):
+    while True:
         step = np.linalg.solve(hess(theta), -grad(theta))
         theta += step
         if np.linalg.norm(step) < tol * (1.0 + np.linalg.norm(theta)):
             return theta, True
-    return theta, False
 
 
 def report(label, names, theta, converged, hess, extra=""):
