@@ -1,39 +1,18 @@
 import numpy as np
-from scipy.special import digamma, gamma, gammaln, polygamma
+from scipy.special import digamma, gamma, polygamma
 
 SEED = 42
 N_SAMPLES = 5000
 
 
-def newton(loglik, grad, hess, theta0, in_domain, tol=1e-12, max_iter=100):
-    theta = np.atleast_1d(np.asarray(theta0, dtype=float))
-    history = [(theta.copy(), np.linalg.norm(grad(theta)))]
-    converged = False
+def newton(grad, hess, theta0, tol=1e-12, max_iter=100):
+    theta = np.array(theta0, dtype=float)
     for _ in range(max_iter):
-        g = grad(theta)
-        step = np.linalg.solve(hess(theta), -g)
-        if g @ step <= 0:
-            step = g
-        current = loglik(theta)
-        alpha = 1.0
-        accepted = False
-        while alpha > 1e-14:
-            candidate = theta + alpha * step
-            if in_domain(candidate) and loglik(candidate) >= current - 1e-12 * abs(
-                current
-            ):
-                accepted = True
-                break
-            alpha /= 2.0
-        if not accepted:
-            break
-        move = alpha * step
-        theta = theta + move
-        history.append((theta.copy(), np.linalg.norm(grad(theta))))
-        if np.linalg.norm(move) < tol * (1.0 + np.linalg.norm(theta)):
-            converged = True
-            break
-    return theta, history, converged
+        step = np.linalg.solve(hess(theta), -grad(theta))
+        theta += step
+        if np.linalg.norm(step) < tol * (1.0 + np.linalg.norm(theta)):
+            return theta, True
+    return theta, False
 
 
 def report(label, names, theta, converged, hess, extra=""):
@@ -53,15 +32,6 @@ def task6_weibull(rng):
     n = x.size
     ln_x = np.log(x)
     sum_ln = ln_x.sum()
-
-    def loglik(theta):
-        k, lam = theta
-        return (
-            n * np.log(k)
-            - n * k * np.log(lam)
-            + (k - 1.0) * sum_ln
-            - np.sum((x / lam) ** k)
-        )
 
     def grad(theta):
         k, lam = theta
@@ -83,12 +53,9 @@ def task6_weibull(rng):
         h_ll = n * k / lam**2 - k * (k + 1.0) * u.sum() / lam**2
         return np.array([[h_kk, h_kl], [h_kl, h_ll]])
 
-    def in_domain(theta):
-        return theta[0] > 0 and theta[1] > 0
-
     k0 = (x.std(ddof=1) / x.mean()) ** (-1.086)
     lam0 = x.mean() / gamma(1.0 + 1.0 / k0)
-    theta, _, converged = newton(loglik, grad, hess, [k0, lam0], in_domain)
+    theta, converged = newton(grad, hess, [k0, lam0])
     report("Task 6. Weibull(k, lambda)", ["k", "lambda"], theta, converged, hess)
 
 
@@ -98,10 +65,6 @@ def task7_gamma(rng):
     n = x.size
     sum_x = x.sum()
     sum_ln = np.log(x).sum()
-
-    def loglik(theta):
-        a, lam = theta
-        return n * a * np.log(lam) - n * gammaln(a) + (a - 1.0) * sum_ln - lam * sum_x
 
     def grad(theta):
         a, lam = theta
@@ -121,13 +84,10 @@ def task7_gamma(rng):
             ]
         )
 
-    def in_domain(theta):
-        return theta[0] > 0 and theta[1] > 0
-
     var = x.var(ddof=1)
     alpha0 = x.mean() ** 2 / var
     lam0 = x.mean() / var
-    theta, _, converged = newton(loglik, grad, hess, [alpha0, lam0], in_domain)
+    theta, converged = newton(grad, hess, [alpha0, lam0])
     report("Task 7. Gamma(alpha, lambda)", ["alpha", "lambda"], theta, converged, hess)
 
 
@@ -139,10 +99,6 @@ def task11_truncated_geometric(rng):
     n = x.size
     sum_x = x.sum()
     m = int(x.max())
-
-    def loglik(theta):
-        t = theta[0]
-        return n * np.log(1.0 - t) + (sum_x - n) * np.log(t) - n * np.log(1.0 - t**m)
 
     def grad(theta):
         t = theta[0]
@@ -156,11 +112,8 @@ def task11_truncated_geometric(rng):
         extra = m * t ** (m - 2) * ((m - 1.0) + tm) / (1.0 - tm) ** 2
         return np.array([[-n / (1.0 - t) ** 2 - (sum_x - n) / t**2 + n * extra]])
 
-    def in_domain(theta):
-        return 0.0 < theta[0] < 1.0
-
     theta0 = float(np.clip(1.0 - 1.0 / x.mean(), 0.05, 0.95))
-    theta, _, converged = newton(loglik, grad, hess, [theta0], in_domain)
+    theta, converged = newton(grad, hess, [theta0])
     report(
         "Task 11. Truncated geometric Geom_m(theta)",
         ["theta"],
@@ -181,12 +134,6 @@ def task13_cubic_family(rng):
     n = x.size
     mean_x = x.mean()
     sum_x = x.sum()
-
-    def loglik(theta):
-        q = theta[0]
-        return n * (
-            4.0 * np.log(1.0 - q) - np.log(q) - np.log(1.0 + 4.0 * q + q * q)
-        ) + sum_x * np.log(q)
 
     def grad(theta):
         q = theta[0]
@@ -212,11 +159,8 @@ def task13_cubic_family(rng):
             ]
         )
 
-    def in_domain(theta):
-        return 0.0 < theta[0] < 1.0
-
     q0 = float(np.clip(1.0 - 1.0 / mean_x, 0.05, 0.95))
-    theta, _, converged = newton(loglik, grad, hess, [q0], in_domain)
+    theta, converged = newton(grad, hess, [q0])
     report("Task 13. P(X=k) = C(q) k^3 q^k", ["q"], theta, converged, hess)
 
 
@@ -227,13 +171,6 @@ def task14_zero_truncated_poisson(rng):
     n = x.size
     mean_x = x.mean()
     sum_x = x.sum()
-    sum_lnfact = gammaln(x + 1.0).sum()
-
-    def loglik(theta):
-        lam = theta[0]
-        return (
-            -n * lam + sum_x * np.log(lam) - sum_lnfact - n * np.log(1.0 - np.exp(-lam))
-        )
 
     def grad(theta):
         lam = theta[0]
@@ -244,22 +181,14 @@ def task14_zero_truncated_poisson(rng):
         e = np.exp(-lam)
         return np.array([[-sum_x / lam**2 + n * e / (1.0 - e) ** 2]])
 
-    def in_domain(theta):
-        return theta[0] > 0
-
     lam0 = mean_x
-    theta, _, converged = newton(loglik, grad, hess, [lam0], in_domain)
+    theta, converged = newton(grad, hess, [lam0])
     report("Task 14. Zero-truncated Poisson", ["lambda"], theta, converged, hess)
 
 
 def task16_logistic(rng):
     mu_true, s_true = 1.5, 2.0
     x = rng.logistic(mu_true, s_true, N_SAMPLES)
-
-    def loglik(theta):
-        mu, s = theta
-        z = (x - mu) / s
-        return np.sum(-z - np.log(s) - 2.0 * np.logaddexp(0.0, -z))
 
     def grad(theta):
         mu, s = theta
@@ -277,12 +206,9 @@ def task16_logistic(rng):
         h_ss = -(2.0 * z * t - 1.0 + z**2 * dt).sum() / s**2
         return np.array([[h_mm, h_ms], [h_ms, h_ss]])
 
-    def in_domain(theta):
-        return theta[1] > 0
-
     mu0 = x.mean()
     s0 = x.std(ddof=1) * np.sqrt(3.0) / np.pi
-    theta, _, converged = newton(loglik, grad, hess, [mu0, s0], in_domain)
+    theta, converged = newton(grad, hess, [mu0, s0])
     report("Task 16. Logistic(mu, s)", ["mu", "s"], theta, converged, hess)
 
 
