@@ -1,0 +1,9 @@
+{
+  "include": ["Labs/Lab16"],
+  "venvPath": "Labs/Lab16",
+  "venv": ".venv",
+  "pythonVersion": "3.11",
+  "executionEnvironments": [
+    { "root": "Labs/Lab16" }
+  ]
+}
