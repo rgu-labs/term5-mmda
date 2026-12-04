@@ -1,22 +1,29 @@
-import numpy as np
+from shared.io import figure, parser_for, positive_number, run, show_image, threshold_value
+from shared.transforms import (
+    binary_threshold, brightness, gamma_correction, highlight_range_on_dark,
+    highlight_range_preserving_brightness, logarithmic, negative, stretch_and_saturate,
+)
 
-from common import brightness, figure, levels, parser_for, positive_number, run, show_image, threshold_value
 
-
-def brightness_transforms(values, threshold, gamma):
+def brightness_transforms(values, threshold, gamma, a=64, b=192):
     return (
         ("Original brightness", values),
-        ("Negative", 255 - values),
-        (f"Binary threshold I ≥ {threshold}", np.where(values >= threshold, 255, 0).astype(np.uint8)),
-        ("Logarithmic", levels(255 * np.log1p(values.astype(float)) / np.log(256))),
-        (f"Power law, γ = {gamma:g}", levels(255 * (values / 255) ** gamma)),
-        ("Piecewise linear", levels(np.interp(values, [0, 64, 192, 255], [0, 0, 255, 255]))),
+        ("Negative", negative(values)),
+        (f"Binary threshold I ≥ {threshold}", binary_threshold(values, threshold)),
+        ("Logarithmic", logarithmic(values)),
+        (f"Gamma correction, γ = {gamma:g}", gamma_correction(values, gamma)),
+        (f"4. Stretch and saturate [{a}, {b}]", stretch_and_saturate(values, a, b)),
+        (f"5. Highlight [{a}, {b}] on dark", highlight_range_on_dark(values, a, b)),
+        (f"6. Highlight [{a}, {b}] on original", highlight_range_preserving_brightness(values, a, b)),
     )
 
 
 def task(args, source):
-    axes = figure(2, 3, "Task 3. Brightness transformations", (12, 8))
-    for axis, (title, array) in zip(axes.flat, brightness_transforms(brightness(source), args.threshold, args.gamma), strict=True):
+    if args.a >= args.b:
+        raise ValueError("Brightness boundaries must satisfy A < B.")
+    results = brightness_transforms(brightness(source), args.threshold, args.gamma, args.a, args.b)
+    axes = figure(2, 4, "Task 3. Brightness transformations", (15, 8))
+    for axis, (title, array) in zip(axes.flat, results, strict=True):
         show_image(axis, array, title)
 
 
@@ -24,4 +31,6 @@ if __name__ == "__main__":
     parser = parser_for("Apply brightness transformations")
     parser.add_argument("--threshold", type=threshold_value, default=128, help="Binary threshold (128)")
     parser.add_argument("--gamma", type=positive_number, default=0.5, help="Gamma exponent (0.5)")
+    parser.add_argument("--a", type=threshold_value, default=64, help="Lower range boundary A (64)")
+    parser.add_argument("--b", type=threshold_value, default=192, help="Upper range boundary B (192)")
     run(parser, task)

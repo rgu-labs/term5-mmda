@@ -1,16 +1,5 @@
-import numpy as np
-
-from common import brightness, figure, histogram, levels, parser_for, run, show_histogram, show_image
-
-
-def equalize(values):
-    counts = histogram(values)
-    cumulative = counts.cumsum()
-    first = cumulative[np.flatnonzero(counts)[0]]
-    if first == values.size:
-        return values.copy()
-    mapping = levels((cumulative - first) * (255 / (values.size - first)))
-    return mapping[values]
+from shared.io import figure, parser_for, run, show_histogram, show_image
+from shared.transforms import brightness, equalize
 
 
 def task(args, source):

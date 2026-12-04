@@ -1,39 +1,9 @@
 import math
 
-import numpy as np
 from scipy import stats
 
-from common import brightness, figure, finite_number, histogram, levels, parser_for, positive_number, run, show_histogram, show_image
-
-
-def match_distribution(values, distribution):
-    edges = np.clip(np.arange(257) - 0.5, 0, 255)
-    if distribution.cdf(0) > 0.5:
-        edge_probabilities = distribution.sf(edges)
-        low, high = edge_probabilities[-1], edge_probabilities[0]
-        quantile = distribution.isf
-        descending = True
-    else:
-        edge_probabilities = distribution.cdf(edges)
-        low, high = edge_probabilities[0], edge_probabilities[-1]
-        quantile = distribution.ppf
-        descending = False
-    mass = high - low
-    if not np.isfinite(mass) or mass <= 0:
-        raise ValueError("Could not compute the probability between 0 and 255 for the given parameters.")
-
-    counts = histogram(values)
-    ranks = (counts.cumsum() - counts / 2) / values.size
-    if descending:
-        ranks = 1 - ranks
-    present = counts > 0
-    mapped = quantile(low + ranks[present] * mass)
-    if not np.all(np.isfinite(mapped)):
-        raise ValueError("Could not compute finite quantiles for the given parameters.")
-    lookup = np.zeros(256, dtype=np.uint8)
-    lookup[present] = levels(mapped)
-    target = np.abs(np.diff(edge_probabilities)) / mass
-    return lookup[values], target
+from shared.io import figure, finite_number, parser_for, positive_number, run, show_histogram, show_image
+from shared.transforms import brightness, match_distribution
 
 
 def task(args, source):

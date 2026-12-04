@@ -1,16 +1,7 @@
 from textwrap import fill
-from typing import cast
 
-import numpy as np
-from numpy.typing import NDArray
-from scipy.ndimage import label
-
-from common import brightness, display_image, figure, parser_for, run, show_image, threshold_value
-
-
-def find_regions(values, threshold):
-    matches = np.abs(values.astype(np.int16) - threshold) <= 2
-    return cast(tuple[NDArray[np.signedinteger], int], label(matches))
+from shared.io import figure, parser_for, run, show_image, threshold_value
+from shared.transforms import brightness, display_image, find_regions, highlight_regions
 
 
 def task(args, source):
@@ -22,14 +13,10 @@ def task(args, source):
     )
 
     regions, count = find_regions(brightness(source), args.threshold)
-    sizes = np.bincount(regions.ravel(), minlength=count + 1)[1:]
     print(f"Regions found: {count}")
-    # for number, size in enumerate(sizes, start=1):
-    #     print(f"Region {number}: {size} pixels")
 
     original = display_image(source)
-    highlighted = np.array(original.convert("RGBA"))
-    highlighted[regions > 0] = (255, 72, 32, 255)
+    highlighted = highlight_regions(original, regions)
     left, right = figure(1, 2, "Task 1. Region detection", (10, 5))[0]
     left.figure.suptitle(f"{filename}\n{metadata}", fontsize=11)
     show_image(left, original, "Original image")

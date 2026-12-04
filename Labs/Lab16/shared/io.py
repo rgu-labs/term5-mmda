@@ -7,6 +7,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
 
+from .transforms import histogram
+
 
 def parser_for(description):
     parser = argparse.ArgumentParser(description=description)
@@ -43,23 +45,6 @@ def run(parser, task):
         plt.show()
     except (OSError, ValueError, RuntimeError) as error:
         parser.exit(1, f"Error: {error}\n")
-
-
-def brightness(source):
-    return np.asarray(source.convert("L"))
-
-
-def display_image(source):
-    has_alpha = any(band.upper() == "A" for band in source.getbands())
-    return source.convert("RGBA" if has_alpha or "transparency" in source.info else "RGB")
-
-
-def levels(values):
-    return np.clip(np.rint(values), 0, 255).astype(np.uint8)
-
-
-def histogram(values):
-    return np.bincount(values.ravel(), minlength=256)
 
 
 def figure(rows, columns, title, size):

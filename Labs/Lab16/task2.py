@@ -1,35 +1,20 @@
-import numpy as np
-from PIL import Image
-
-from common import display_image, figure, parser_for, run, show_image, threshold_value
-
-
-def crop_box(width, height, requested):
-    if requested is None:
-        crop_width, crop_height = max(1, width // 2), max(1, height // 2)
-        left, top = (width - crop_width) // 2, (height - crop_height) // 2
-        return left, top, left + crop_width, top + crop_height
-
-    left, top, right, bottom = requested
-    if not (0 <= left < right <= width and 0 <= top < bottom <= height):
-        raise ValueError(f"Crop must be nonempty and fit within the {width} × {height} image.")
-    return left, top, right, bottom
+from shared.io import figure, parser_for, run, show_image, threshold_value
+from shared.transforms import (
+    black_out_below, brightness, crop_box, crop_image, display_image, grayscale_image,
+    invert_colors, rotate_counterclockwise,
+)
 
 
 def transformations(source, threshold, crop):
     original = display_image(source)
     box = crop_box(original.width, original.height, crop)
-    gray = source.convert("L")
-    inverted = np.array(original)
-    inverted[..., :3] = 255 - inverted[..., :3]
-    thresholded = np.array(original)
-    thresholded[np.asarray(gray) < threshold, :3] = 0
+    gray = brightness(source)
     return original, (
-        ("inverted", "Color inversion", Image.fromarray(inverted)),
-        ("grayscale", "Grayscale", gray),
-        ("rotated_ccw", "Rotate 90° counterclockwise", original.transpose(Image.Transpose.ROTATE_90)),
-        ("cropped", "Crop", original.crop(box)),
-        ("thresholded", f"Black out pixels with I < {threshold}", Image.fromarray(thresholded)),
+        ("inverted", "Color inversion", invert_colors(original)),
+        ("grayscale", "Grayscale", grayscale_image(gray)),
+        ("rotated_ccw", "Rotate 90° counterclockwise", rotate_counterclockwise(original)),
+        ("cropped", "Crop", crop_image(original, box)),
+        ("thresholded", f"Black out pixels with I < {threshold}", black_out_below(original, gray, threshold)),
     )
 
 
