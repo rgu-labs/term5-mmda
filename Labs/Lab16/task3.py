@@ -21,7 +21,7 @@ def brightness_transforms(values, threshold, gamma, a=64, b=192):
 def task(args, source):
     if args.a >= args.b:
         raise ValueError("Brightness boundaries must satisfy A < B.")
-    results = brightness_transforms(brightness(source), args.threshold, args.gamma, args.a, args.b)
+    results = brightness_transforms(source, args.threshold, args.gamma, args.a, args.b)
     axes = figure(2, 4, "Task 3. Brightness transformations", (15, 8))
     for axis, (title, array) in zip(axes.flat, results, strict=True):
         show_image(axis, array, title)

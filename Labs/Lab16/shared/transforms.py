@@ -49,8 +49,8 @@ def find_regions(values, threshold):
             pending = [(y, x)]
             while pending:
                 row, column = pending.pop()
-                for ny, nx in ((row - 1, column), (row + 1, column),
-                               (row, column - 1), (row, column + 1)):
+                for ny, nx in ((row - 1, column), (row, column + 1),
+                               (row, column - 1), (row + 1, column)):
                     if (0 <= ny < height and 0 <= nx < width
                             and not regions[ny, nx]
                             and abs(int(values[ny, nx]) - threshold) <= 2):
