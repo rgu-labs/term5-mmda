@@ -22,3 +22,5 @@ compile_commands.json
 *.a
 *.so
 *.exe
+
+*.png

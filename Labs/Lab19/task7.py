@@ -1,0 +1,9 @@
+from common import compare
+
+
+def transform(count, area):
+    return count > 0
+
+
+if __name__ == "__main__":
+    compare("task7.png", transform)
